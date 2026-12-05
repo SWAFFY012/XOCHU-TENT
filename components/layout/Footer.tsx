@@ -56,7 +56,12 @@ export function Footer() {
       </div>
 
       <div className="wrap flex flex-col gap-4 border-t border-paper/10 py-6 text-xs text-paper/50 md:flex-row md:items-center md:justify-between">
-        <span>© <Year /> {site.legalName}. ИНН {site.inn}, ОГРНИП {site.ogrn}</span>
+        <div className="flex flex-col items-start gap-2">
+          <span>© <Year /> {site.legalName}. ИНН {site.inn}, ОГРНИП {site.ogrn}</span>
+          <a href="https://alllex.vercel.app/" className="text-paper/75 underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4">
+            Разработчик сайта
+          </a>
+        </div>
         <PaymentBadges compact className="text-paper/70" />
       </div>
 
