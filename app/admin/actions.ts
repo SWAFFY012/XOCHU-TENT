@@ -77,8 +77,9 @@ export async function setStatus(form: FormData) {
 export async function createShipment(_: string | null, form: FormData): Promise<string | null> {
   if (!(await isAdmin())) return "Нет доступа.";
   const r = await createOrderShipment(String(form.get("id") ?? ""));
+  if (r.ok || r.carrierOrderId) refresh();
   if (!r.ok) return r.error;
-  refresh();
+  if (r.pendingConfirmation) return "Получен UUID заявки СДЭК, накладная не подтверждена. Проверьте статус через «Обновить трек».";
   return r.track ? `Создано, трек ${r.track}.` : "Создано. Трек-номер появится через минуту — нажмите «Обновить трек».";
 }
 

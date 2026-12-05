@@ -11,6 +11,8 @@ import type { DeliveryMode, DeliveryOption, DeliveryPoint, DeliveryProvider, Par
  * CDEK_CLIENT_ID, CDEK_CLIENT_SECRET; тестовая среда — CDEK_API_URL=https://api.edu.cdek.ru/v2.
  * Отправитель сам привозит груз в пункт СДЭК, поэтому считаем тарифы «склад–склад» и «склад–дверь».
  */
+export class CdekOrderRejected extends Error {}
+
 const BASE = (process.env.CDEK_API_URL || "https://api.cdek.ru/v2").replace(/\/$/, "");
 
 /** delivery_mode в ответе калькулятора: 4 — склад–склад, 3 — склад–дверь */
@@ -191,14 +193,15 @@ export const cdek: DeliveryProvider = {
     };
     const r = await api<{ entity?: { uuid: string }; requests?: { state: string; errors?: { message: string }[] }[] }>("orders", body);
     const failed = r.requests?.find((x) => x.state === "INVALID");
-    if (failed || !r.entity) throw new Error(failed?.errors?.map((e) => e.message).join("; ") || "СДЭК не принял заказ");
+    if (failed) throw new CdekOrderRejected(failed.errors?.map((e) => e.message).join("; ") || "Причина не указана");
+    if (!r.entity?.uuid) throw new Error("СДЭК не вернул UUID заявки");
     return { carrierOrderId: r.entity.uuid };
   },
 
   async getTrack(uuid) {
     const r = await api<{ entity?: { cdek_number?: string }; requests?: { state: string; errors?: { message: string }[] }[] }>(`orders/${uuid}`);
     const failed = r.requests?.find((x) => x.state === "INVALID");
-    if (failed) throw new Error(failed.errors?.map((e) => e.message).join("; ") || "СДЭК отклонил заказ");
+    if (failed) throw new CdekOrderRejected(failed.errors?.map((e) => e.message).join("; ") || "Причина не указана");
     return r.entity?.cdek_number ?? null;
   },
 };
