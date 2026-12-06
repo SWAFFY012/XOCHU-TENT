@@ -52,16 +52,17 @@ export function Footer() {
           <a href={`mailto:${site.email}`} className="text-paper/75 hover:text-paper">{site.email}</a>
           <p className="text-paper/75">{site.address}</p>
           <p className="text-paper/55 text-sm">{site.hours}</p>
+          <section className="mt-4 flex flex-col items-start gap-2">
+            <h2 className="mb-1 font-sans text-base font-semibold">Разработчик сайта</h2>
+            <a href="https://alllex.vercel.app/" className="text-base text-paper/75 underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4">
+              alllex.vercel.app
+            </a>
+          </section>
         </div>
       </div>
 
       <div className="wrap flex flex-col gap-4 border-t border-paper/10 py-6 text-xs text-paper/50 md:flex-row md:items-center md:justify-between">
-        <div className="flex flex-col items-start gap-2">
-          <span>© <Year /> {site.legalName}. ИНН {site.inn}, ОГРНИП {site.ogrn}</span>
-          <a href="https://alllex.vercel.app/" className="text-paper/75 underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4">
-            Разработчик сайта
-          </a>
-        </div>
+        <span>© <Year /> {site.legalName}. ИНН {site.inn}, ОГРНИП {site.ogrn}</span>
         <PaymentBadges compact className="text-paper/70" />
       </div>
 
