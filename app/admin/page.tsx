@@ -55,6 +55,7 @@ async function AdminContent() {
           </button>
         </form>
         <TelegramTest />
+        <TelegramTest channel="MAX" />
       </div>
       {!orders.length && <p className="text-ink-soft">Заказов пока нет.</p>}
       {orders.map((o) => (
