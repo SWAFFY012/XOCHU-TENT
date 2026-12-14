@@ -4,6 +4,7 @@ import { newOrderText } from "@/lib/orders/messages";
 import { createOrder, updateOrder } from "@/lib/orders/store";
 import type { Order } from "@/lib/orders/types";
 import { notifyManager, telegramReady } from "@/lib/notify/telegram";
+import { notifyMax } from "@/lib/notify/max";
 import { bitrixReady, createBitrixDeal } from "@/lib/notify/bitrix";
 import { adminEnabled } from "@/lib/admin-auth";
 import { buildPaymentRequest, createPayment } from "@/lib/payments/ozonpay";
@@ -88,6 +89,7 @@ export async function POST(req: Request) {
   const [crm, toTelegram] = await Promise.all([
     createBitrixDeal(order, text),
     telegramReady() || !bitrixReady() ? notifyManager(text) : Promise.resolve(false),
+    notifyMax(order.id, text),
   ]);
   if (crm && saved) {
     await updateOrder(order.id, (o) => {
