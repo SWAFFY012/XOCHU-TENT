@@ -1,4 +1,5 @@
 import "server-only";
+import { enqueue } from "./queue";
 
 export const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
@@ -31,6 +32,10 @@ export async function sendToTelegram(text: string): Promise<TelegramResult[]> {
       const chat = "…" + chatId.slice(-3);
       if (!token) return { chat, ok: false, detail: "нет TELEGRAM_BOT_TOKEN" };
       try {
+        if (process.env.TELEGRAM_QUEUE_KEY) {
+          const id = enqueue(chatId, text);
+          return { chat, ok: true, detail: "в очереди Telegram · " + id.slice(0, 8) };
+        }
         const res = await fetch(`${apiBase()}/bot${token}/sendMessage`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -49,7 +54,7 @@ export async function sendToTelegram(text: string): Promise<TelegramResult[]> {
 }
 
 /**
- * Сообщение менеджерам во все чаты из TELEGRAM_CHAT_ID. true — дошло хотя бы в один чат.
+ * Сообщение менеджерам во все чаты из TELEGRAM_CHAT_ID. true — хотя бы одно сообщение принято к отправке.
  * Без настроек в разработке пишет текст в консоль и считается отправленным.
  */
 export async function notifyManager(text: string): Promise<boolean> {
