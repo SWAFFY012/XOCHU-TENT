@@ -3,7 +3,7 @@ const url = "https://xn----jtbybvccot.xn--p1ai/api/telegram-queue";
 async function queue(env, data) {
   const res = await fetch(url, {
     method: "POST",
-    redirect: "error",
+    redirect: "manual",
     headers: { Authorization: "Bearer " + env.QUEUE_KEY, "Content-Type": "application/json" },
     body: JSON.stringify(data),
     signal: AbortSignal.timeout(15000)
@@ -19,7 +19,7 @@ async function deliver(env, job) {
   try {
     const response = await fetch("https://api.telegram.org/bot" + env.TELEGRAM_BOT_TOKEN + "/sendMessage", {
       method: "POST",
-      redirect: "error",
+      redirect: "manual",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id, text, parse_mode: "HTML", disable_web_page_preview: true }),
       signal: AbortSignal.timeout(12000)
