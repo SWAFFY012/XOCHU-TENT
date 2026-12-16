@@ -54,8 +54,8 @@ export function Footer() {
           <p className="text-paper/55 text-sm">{site.hours}</p>
           <section className="mt-4 flex flex-col items-start gap-2">
             <h2 className="mb-1 font-sans text-base font-semibold">Разработчик сайта</h2>
-            <a href="https://alllex.vercel.app/" className="text-base text-paper/75 underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4">
-              alllex.vercel.app
+            <a href="https://alyy-web.vercel.app/" className="text-base text-paper/75 underline underline-offset-4 hover:text-paper focus-visible:outline-2 focus-visible:outline-offset-4">
+              alyy-web.vercel.app
             </a>
           </section>
         </div>
