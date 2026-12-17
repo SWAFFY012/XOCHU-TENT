@@ -7,7 +7,28 @@ import { customPricePerM2, sizePricePerM2 } from "./site";
 import type { CompactVariants, Product, ProductSummary } from "./types";
 
 // Полный массив вариантов живёт только на сервере.
-const products = (raw as unknown as Product[]).map(withCustomPrices);
+const legacySizes = new Map<string, string>();
+const products = (raw as unknown as Product[]).map(withCustomPrices).map(alignCanvasSizes);
+
+// В прайсе ОП и СКПВ часть сторон записана в обратном порядке.
+// Используем порядок ВО только для однозначных пар из той же сетки.
+function alignCanvasSizes(p: Product): Product {
+  if (p.slug !== "tent-brezent") return p;
+  const reference = p.variants.filter(v => v.option.startsWith("ВО "));
+  if (!reference.length) return p;
+  const rank = new Map(reference.map((v, i) => [v.size, i]));
+  const keys = new Set(p.variants.map(v => [v.option, v.color, v.size].join("|")));
+  const variants = p.variants.map(v => {
+    if (rank.has(v.size) || !/^(ОП|СКПВ) /.test(v.option)) return v;
+    const size = v.size.split("х").reverse().join("х");
+    if (!rank.has(size) || keys.has([v.option, v.color, size].join("|"))) return v;
+    // Поддерживаем корзины, сохранённые до исправления.
+    legacySizes.set([v.option, v.color, v.size].join("|"), size);
+    return { ...v, size };
+  });
+  variants.sort((a, b) => (rank.get(a.size) ?? Infinity) - (rank.get(b.size) ?? Infinity));
+  return { ...p, variants, sizesCount: new Set(variants.map(v => v.size)).size };
+}
 
 /**
  * Прайс заказчика (lib/site.ts) вместо цен Ozon: цена м² для своего размера
@@ -84,6 +105,7 @@ export function getCompactVariants(slug: string): CompactVariants {
 
 /** Вариант целиком (цена, вес, упаковка) для проверки заявки на сервере. */
 export function findVariant(slug: string, option: string, color: string, size: string) {
+  if (slug === "tent-brezent") size = legacySizes.get([option, color, size].join("|")) ?? size;
   return getProduct(slug)?.variants.find((v) => v.option === option && v.color === color && v.size === size);
 }
 
