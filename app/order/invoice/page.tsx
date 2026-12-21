@@ -74,7 +74,14 @@ async function InvoiceContent({
       <InvoiceActions copyText={copyText} />
 
       <p className="mb-4 rounded-xl bg-paper px-4 py-3 text-sm text-ink-soft print:hidden">
-        Заказ <strong className="font-semibold text-ink">№{order.id}</strong> принят. Сохраните счёт в PDF или распечатайте его — после поступления оплаты сразу запустим заказ в работу.
+        Заказ <strong className="font-semibold text-ink">№{order.id}</strong> принят.
+        {order.customer.email ? (
+          <>
+            {" "}
+            Копия счёта отправлена на <strong className="font-semibold text-ink">{order.customer.email}</strong>.
+          </>
+        ) : null}{" "}
+        После поступления оплаты сразу запустим заказ в работу.
       </p>
 
       <article className="rounded-[24px] border border-line bg-white p-5 text-[#111] shadow-sm md:p-10 print:rounded-none print:border-0 print:p-0 print:shadow-none">

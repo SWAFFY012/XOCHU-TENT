@@ -340,6 +340,12 @@ export function PaymentModal({
 
                 <p className="rounded-xl bg-chalk/70 px-3.5 py-2.5 text-xs text-ink-soft">
                   Индивидуальный счёт на оплату (без НДС) откроется сразу на сайте — его можно распечатать или сохранить в PDF.
+                  {email ? (
+                    <>
+                      {" "}
+                      Копия счёта автоматически уйдёт на <strong className="font-semibold text-ink">{email}</strong>.
+                    </>
+                  ) : null}
                 </p>
 
                 <button type="submit" disabled={sending} className="btn btn-strap mt-1 min-h-14 w-full text-base disabled:opacity-60">

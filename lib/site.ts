@@ -26,7 +26,7 @@ export const site = {
   domain: "хочу-тент.рф",
   phone: "+7 (988) 418-68-86",
   phoneHref: "tel:+79884186886",
-  email: "xochu.tent@mail.ru",
+  email: "HochuTent@yandex.ru",
   telegram: "https://t.me/tentgroup1",
   whatsapp: "https://api.whatsapp.com/message/D4NM63NZ7AMVC1?autoload=1&app_absent=0", // ссылка на чат WhatsApp от заказчика
   ozon: "https://www.ozon.ru/seller/hochutent/",

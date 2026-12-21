@@ -26,7 +26,7 @@ export async function webLookup(query: string): Promise<{ results: Hit[] } | { e
       utf8: "1",
     });
   try {
-    const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "xochu-tent-assistant/1.0 (xochu.tent@mail.ru)" } });
+    const res = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { "User-Agent": "xochu-tent-assistant/1.0 (HochuTent@yandex.ru)" } });
     if (!res.ok) return { error: `Википедия ответила ${res.status}` };
     const data = (await res.json()) as { query?: { pages?: Record<string, { index: number; title: string; extract?: string; fullurl: string }> } };
     const results = Object.values(data.query?.pages ?? {})
