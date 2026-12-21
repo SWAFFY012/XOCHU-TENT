@@ -204,6 +204,7 @@ export function CartClient() {
   const sending = status.state === "sending";
 
   return (
+    <>
     <form onSubmit={onSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-6">
         {/* товары */}
@@ -500,7 +501,8 @@ export function CartClient() {
           </>
         )}
       </div>
-      <PaymentModal
+    </form>
+    <PaymentModal
         open={choosingPayment}
         onClose={() => setChoosingPayment(false)}
         total={total}
@@ -517,7 +519,7 @@ export function CartClient() {
           if (validatedForm) void submitOrder("invoice", validatedForm, company);
         }}
       />
-    </form>
+    </>
   );
 }
 

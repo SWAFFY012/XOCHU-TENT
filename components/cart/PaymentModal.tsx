@@ -83,6 +83,7 @@ export function PaymentModal({
 
   function submitCompany(e: React.FormEvent) {
     e.preventDefault();
+    e.stopPropagation();
     const errs: { inn?: string; kpp?: string; name?: string } = {};
     const cleanInn = inn.replace(/\D/g, "");
     const cleanKpp = kpp.replace(/\D/g, "");
