@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server";
 import { buildOrder, CheckoutError, type CheckoutBody } from "@/lib/orders/build";
+import { buildInvoiceEmail, invoiceFullUrl, invoicePath } from "@/lib/orders/invoice";
 import { newOrderText } from "@/lib/orders/messages";
 import { createOrder, updateOrder } from "@/lib/orders/store";
 import type { Order } from "@/lib/orders/types";
+import { sendEmail } from "@/lib/notify/email";
 import { notifyManager, telegramReady } from "@/lib/notify/telegram";
 import { notifyMax } from "@/lib/notify/max";
 import { bitrixReady, createBitrixDeal } from "@/lib/notify/bitrix";
@@ -60,14 +62,30 @@ export async function POST(req: Request) {
     order = { ...draft, id: "T" + Date.now().toString(36).slice(-5).toUpperCase() };
   }
 
-  // способ онлайн-оплаты: Ozon Pay (по умолчанию), Яндекс Пэй или Яндекс Сплит — если они подключены ключами в .env
+  // способ оплаты: счёт юрлицу (invoice) или онлайн-оплата (Ozon Pay, Яндекс Пэй, Яндекс Сплит)
+  const isInvoice = order.kind === "order" && order.payerType === "company";
   const method = body.method === "yandex" || body.method === "split" ? body.method : "ozon";
-  const payOnline = method === "ozon" ? paymentsEnabled : method === "split" ? yandexSplitEnabled() : yandexPayConfigured();
+  const payOnline = !isInvoice && (method === "ozon" ? paymentsEnabled : method === "split" ? yandexSplitEnabled() : yandexPayConfigured());
   const paymentLabel = method === "split" ? "Яндекс Сплит" : method === "yandex" ? "Яндекс Пэй" : "Ozon Pay";
 
   let paymentUrl: string | undefined;
   let paymentError: string | undefined;
-  if (order.kind === "order" && payOnline && saved) {
+  let invoiceUrl: string | undefined;
+  let invoiceEmailSent = false;
+
+  if (isInvoice) {
+    invoiceUrl = invoicePath(order);
+    const fullInvoiceUrl = invoiceFullUrl(order);
+    if (saved) {
+      await updateOrder(order.id, (o) => {
+        o.payment = { ...o.payment, provider: "invoice", method: "invoice", url: fullInvoiceUrl, status: "pending" };
+      }).catch((err) => console.error("[orders] не записали ссылку на счёт", err));
+    }
+    if (order.customer.email) {
+      const mail = buildInvoiceEmail(order);
+      invoiceEmailSent = await sendEmail(order.customer.email, mail.subject, mail.text, mail.html);
+    }
+  } else if (order.kind === "order" && payOnline && saved) {
     try {
       const { paymentId, url } = method === "ozon" ? await createPayment(buildPaymentRequest(order)) : await createYandexPayment(order, method);
       paymentUrl = url;
@@ -84,7 +102,14 @@ export async function POST(req: Request) {
     }
   }
 
-  const text = newOrderText(order, { saved, paymentUrl, paymentError, paymentLabel });
+  const text = newOrderText(order, {
+    saved,
+    paymentUrl,
+    paymentError,
+    paymentLabel,
+    invoiceUrl: isInvoice ? invoiceFullUrl(order) : undefined,
+    invoiceEmailSent,
+  });
   // Telegram пишет в консоль в разработке и молчит в продакшене без настроек — зовём его, только если Битрикс не настроен или Telegram задан
   const [crm, toTelegram] = await Promise.all([
     createBitrixDeal(order, text),
@@ -101,5 +126,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Заказ не отправился." }, { status: 502 });
   }
 
-  return NextResponse.json({ ok: true, id: order.id, kind: order.kind, paymentUrl });
+  return NextResponse.json({ ok: true, id: order.id, kind: order.kind, paymentUrl, invoiceUrl, invoiceEmailSent });
 }

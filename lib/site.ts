@@ -7,9 +7,20 @@ const SITE_URL = new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://xn----jtby
 
 export const site = {
   name: "Хочу Тент",
-  legalName: "ИП Аракелов Артур Азатович",
+  legalName: "Индивидуальный предприниматель Аракелов Артур Азатович",
+  legalNameShort: "ИП Аракелов Артур Азатович",
   inn: "236701853098",
   ogrn: "324237500372978",
+  bank: {
+    account: process.env.SELLER_BANK_ACCOUNT || "40802810400000627062",
+    corrAccount: process.env.SELLER_BANK_CORR || "30101810645374525068",
+    name: process.env.SELLER_BANK_NAME || 'ООО "ОЗОН Банк"',
+    bik: process.env.SELLER_BANK_BIK || "044525068",
+    inn: process.env.SELLER_BANK_INN || "9703077050",
+    address:
+      process.env.SELLER_BANK_ADDRESS ||
+      "РФ, 123112, г. Москва, вн.тер.г. Муниципальный Округ Пресненский, Пресненская наб., дом 10, этаж 19",
+  },
   // Основной домен: canonical, sitemap, robots, OG. Задаётся в NEXT_PUBLIC_SITE_URL (punycode или кириллицей)
   url: SITE_URL,
   domain: "хочу-тент.рф",

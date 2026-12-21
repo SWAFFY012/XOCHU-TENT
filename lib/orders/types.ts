@@ -61,9 +61,9 @@ export type OrderDelivery =
     };
 
 export type PaymentState = {
-  provider: "ozonpay" | "yandexpay";
-  /** через что платил покупатель у Яндекса: карта (Яндекс Пэй) или Сплит */
-  method?: "pay" | "split";
+  provider: "ozonpay" | "yandexpay" | "invoice";
+  /** через что платил покупатель: карта (Яндекс Пэй), Сплит или счёт юрлицу */
+  method?: "pay" | "split" | "invoice";
   /** id платежа у провайдера */
   id?: string;
   status: "none" | "pending" | "paid" | "failed" | "refunded";
@@ -94,10 +94,25 @@ export type OrderSource = {
   pages?: number;
 };
 
+export type CompanyDetails = {
+  /** ИНН: 10 цифр (ООО/АО) или 12 цифр (ИП) */
+  inn: string;
+  /** КПП: 9 цифр, опционально (у ИП нет) */
+  kpp?: string;
+  /** Полное или сокращённое наименование организации / ИП */
+  name: string;
+  /** Юридический адрес (опционально) */
+  address?: string;
+};
+
 export type Order = {
   /** номер для покупателя, например «1024» */
   id: string;
   kind: "order" | "lead";
+  /** тип плательщика: физлицо (по умолчанию) или юрлицо / ИП */
+  payerType?: "person" | "company";
+  /** реквизиты юрлица / ИП для счёта */
+  company?: CompanyDetails;
   createdAt: string;
   updatedAt: string;
   status: OrderStatus;

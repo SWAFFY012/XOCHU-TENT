@@ -8,7 +8,7 @@ import nodemailer from "nodemailer";
  */
 export const emailReady = () => Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
 
-export async function sendEmail(to: string, subject: string, text: string): Promise<boolean> {
+export async function sendEmail(to: string, subject: string, text: string, html?: string): Promise<boolean> {
   if (!emailReady() || !to) return false;
   const port = Number(process.env.SMTP_PORT || 465);
   try {
@@ -18,7 +18,7 @@ export async function sendEmail(to: string, subject: string, text: string): Prom
       secure: port === 465,
       auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS },
     });
-    await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to, subject, text });
+    await transport.sendMail({ from: process.env.SMTP_FROM || process.env.SMTP_USER, to, subject, text, ...(html ? { html } : {}) });
     return true;
   } catch (e) {
     console.error("[email]", e);

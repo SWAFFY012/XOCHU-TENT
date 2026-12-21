@@ -5,13 +5,21 @@ import { quoteDelivery, toParcels } from "@/lib/delivery";
 import { estimateWeight, priceCustom } from "@/lib/format";
 import { deliveryPayment, deliveryServices, isQuoteOnly, sizePricePerM2 } from "@/lib/site";
 import { cleanVisit } from "./source";
-import type { ContactMethod, Order, OrderDelivery, OrderItem } from "./types";
+import { isValidInn, isValidKpp } from "./invoice";
+import type { CompanyDetails, ContactMethod, Order, OrderDelivery, OrderItem } from "./types";
 
 /** Что присылает корзина. Цены и веса не принимаем — считаем по прайсу. */
 export type CheckoutBody = {
   intent?: string;
-  /** способ онлайн-оплаты: ozon (по умолчанию), yandex или split */
+  /** способ оплаты: ozon (по умолчанию), yandex, split или invoice (счёт юрлицу) */
   method?: string;
+  payerType?: "person" | "company";
+  company?: {
+    inn?: string;
+    kpp?: string;
+    name?: string;
+    address?: string;
+  };
   name?: string;
   phone?: string;
   email?: string;
@@ -84,9 +92,29 @@ export async function buildOrder(body: CheckoutBody, ip: string): Promise<Omit<O
   const deliveryInTotal =
     deliveryPayment === "with_order" && delivery.method === "carrier" && delivery.cost && !delivery.note ? delivery.cost : 0;
 
+  const isCompany = kind === "order" && (body.payerType === "company" || body.method === "invoice");
+  let company: CompanyDetails | undefined;
+  if (isCompany) {
+    const inn = clip(body.company?.inn, 20).replace(/\D/g, "");
+    const kpp = clip(body.company?.kpp, 15).replace(/\D/g, "");
+    const companyName = clip(body.company?.name, 200);
+    const companyAddress = clip(body.company?.address, 300);
+    if (!isValidInn(inn)) throw new CheckoutError("Проверьте ИНН: нужно 10 цифр для организации или 12 для ИП.");
+    if (companyName.length < 2) throw new CheckoutError("Укажите название организации или ИП.");
+    if (!isValidKpp(kpp)) throw new CheckoutError("КПП должен состоять из 9 цифр.");
+    company = {
+      inn,
+      name: companyName,
+      ...(kpp ? { kpp } : {}),
+      ...(companyAddress ? { address: companyAddress } : {}),
+    };
+  }
+
   const now = new Date().toISOString();
   return {
     kind,
+    payerType: isCompany ? "company" : "person",
+    ...(company ? { company } : {}),
     createdAt: now,
     updatedAt: now,
     status: "new",
@@ -97,7 +125,9 @@ export async function buildOrder(body: CheckoutBody, ip: string): Promise<Omit<O
     weight,
     delivery,
     total: itemsTotal + deliveryInTotal,
-    payment: { provider: "ozonpay", status: "none", events: [] },
+    payment: isCompany
+      ? { provider: "invoice", method: "invoice", status: "pending", events: [] }
+      : { provider: "ozonpay", status: "none", events: [] },
     source: cleanVisit(body.visit),
     consent: { offer: Boolean(body.offer), personalData: true, at: now, ip },
     history: [{ at: now, status: "new" }],

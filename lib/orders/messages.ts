@@ -29,15 +29,25 @@ const WINDOWS_NOTE = "🪟 В заказе мягкие окна: размеры
 const hasAdvised = (o: Order) => o.items.some((i) => isQuoteAdvised(i.slug));
 
 /** Сообщение менеджеру о новом заказе или заявке. */
-export function newOrderText(o: Order, opts: { saved: boolean; paymentUrl?: string; paymentError?: string; paymentLabel?: string }) {
+export function newOrderText(
+  o: Order,
+  opts: { saved: boolean; paymentUrl?: string; paymentError?: string; paymentLabel?: string; invoiceUrl?: string; invoiceEmailSent?: boolean },
+) {
   const lines = o.items.map(
     (i, n) =>
       `${n + 1}. <b>${esc(i.title)}</b>\n   ${esc(formatSize(i.size))}${i.custom ? " (свой размер)" : ""}, ${esc(i.color)}${i.option !== "Стандарт" ? `, ${esc(i.option)}` : ""}\n   ${i.qty} шт × ${formatPrice(i.price)} = <b>${formatPrice(i.price * i.qty)}</b>${i.weight ? `\n   ${formatWeight(i.weight)}/шт${i.box ? `, упаковка ${i.box} см` : ""}` : ""}`,
   );
   const c = o.customer;
+  const co = o.company;
   return [
-    o.kind === "order" ? `🛒 <b>Заказ №${o.id}</b> с сайта` : `🧵 <b>Заявка №${o.id}</b> на расчёт`,
+    o.kind === "order"
+      ? o.payerType === "company"
+        ? `🧾 <b>Заказ №${o.id} (юрлицо / счёт)</b> с сайта`
+        : `🛒 <b>Заказ №${o.id}</b> с сайта`
+      : `🧵 <b>Заявка №${o.id}</b> на расчёт`,
     "",
+    co ? `🏢 <b>${esc(co.name)}</b>` : null,
+    co ? `📋 ИНН ${esc(co.inn)}${co.kpp ? ` · КПП ${esc(co.kpp)}` : ""}${co.address ? `\n📍 ${esc(co.address)}` : ""}` : null,
     `👤 ${esc(c.name)}`,
     `📞 ${esc(c.phone)} — предпочитает ${CONTACT[c.contact]}`,
     c.email ? `✉️ ${esc(c.email)}` : null,
@@ -57,11 +67,13 @@ export function newOrderText(o: Order, opts: { saved: boolean; paymentUrl?: stri
     sourceText(o),
     "",
     o.kind === "order"
-      ? opts.paymentUrl
-        ? `💳 Покупатель ушёл на оплату ${opts.paymentLabel ?? "Ozon Pay"} — придёт уведомление об оплате.`
-        : opts.paymentError
-          ? `⚠️ Платёж не создался (${esc(opts.paymentError)}) — отправьте покупателю ссылку на оплату.`
-          : "💳 Онлайн-оплата выключена — отправьте покупателю ссылку на оплату."
+      ? o.payerType === "company"
+        ? `🧾 Выставлен счёт юрлицу${opts.invoiceUrl ? `: ${esc(opts.invoiceUrl)}` : ""}${opts.invoiceEmailSent ? " (копия отправлена на email)" : " (SMTP не настроен — при необходимости продублируйте счёт клиенту)"}.`
+        : opts.paymentUrl
+          ? `💳 Покупатель ушёл на оплату ${opts.paymentLabel ?? "Ozon Pay"} — придёт уведомление об оплате.`
+          : opts.paymentError
+            ? `⚠️ Платёж не создался (${esc(opts.paymentError)}) — отправьте покупателю ссылку на оплату.`
+            : "💳 Онлайн-оплата выключена — отправьте покупателю ссылку на оплату."
       : null,
     o.delivery.method === "carrier"
       ? deliveryPayment === "on_receipt"

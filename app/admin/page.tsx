@@ -82,10 +82,28 @@ function OrderCard({ o }: { o: Order }) {
           <span className="rounded-md bg-ink/8 px-2 py-0.5 text-xs font-semibold">{STATUS_LABEL[o.status]}</span>
           {o.kind === "order" && (
             <span className={`rounded-md px-2 py-0.5 text-xs font-semibold ${o.payment.status === "paid" ? "bg-tarp text-paper" : "bg-strap/40"}`}>
-              {PAYMENT_LABEL[o.payment.status]}
+              {o.payment.provider === "invoice" && o.payment.status === "pending" ? "счёт выставлен" : PAYMENT_LABEL[o.payment.status]}
             </span>
           )}
+          {o.payerType === "company" && (
+            <span className="rounded-md bg-oxford/12 px-2 py-0.5 text-xs font-semibold text-oxford">Юрлицо</span>
+          )}
         </div>
+        {o.company && (
+          <p className="text-sm font-medium text-tarp">
+            {o.company.name} · ИНН {o.company.inn}
+            {o.company.kpp ? ` · КПП ${o.company.kpp}` : ""}
+            {o.payment.provider === "invoice" && o.payment.url && (
+              <>
+                {" "}
+                ·{" "}
+                <a href={o.payment.url} target="_blank" rel="noopener noreferrer" className="text-oxford underline underline-offset-2">
+                  Открыть счёт
+                </a>
+              </>
+            )}
+          </p>
+        )}
         <p className="break-words">
           <b className="font-semibold">{c.name}</b> · <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className="text-oxford">{c.phone}</a>
           {c.email && <> · {c.email}</>}
