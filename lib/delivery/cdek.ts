@@ -135,7 +135,8 @@ export const cdek: DeliveryProvider = {
         ? ["Москва", "Красногорск"] : ["Санкт-Петербург", "Всеволожск"]).map(findCity),
     ) : [city];
     const regions = [...new Set(anchors.map((c) => c?.region_code).filter((c): c is number => c !== undefined))];
-    const filters = broad && regions.length === 2
+    const inCapitalRegion = city.region_code !== undefined && regions.includes(city.region_code);
+    const filters = broad && inCapitalRegion && regions.length === 2
       ? regions.map((code) => ({ region_code: String(code) }))
       : [{ city_code: String(city.code) }];
     const lists = await Promise.all(filters.map((filter) => {
