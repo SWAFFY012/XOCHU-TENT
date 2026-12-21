@@ -68,7 +68,7 @@ export function newOrderText(
     "",
     o.kind === "order"
       ? o.payerType === "company"
-        ? `🧾 Выставлен счёт юрлицу${opts.invoiceUrl ? `: ${esc(opts.invoiceUrl)}` : ""}${opts.invoiceEmailSent ? " (копия отправлена на email)" : " (SMTP не настроен — при необходимости продублируйте счёт клиенту)"}.`
+        ? `🧾 Выставлен счёт юрлицу${opts.invoiceUrl ? `: ${esc(opts.invoiceUrl)}` : ""}${opts.invoiceEmailSent ? " (копия отправлена на email)" : ""}.`
         : opts.paymentUrl
           ? `💳 Покупатель ушёл на оплату ${opts.paymentLabel ?? "Ozon Pay"} — придёт уведомление об оплате.`
           : opts.paymentError
