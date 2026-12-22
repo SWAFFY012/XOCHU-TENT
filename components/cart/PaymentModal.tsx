@@ -343,7 +343,7 @@ export function PaymentModal({
                   {email ? (
                     <>
                       {" "}
-                      Копия счёта автоматически уйдёт на <strong className="font-semibold text-ink">{email}</strong>.
+                      Копия счёта автоматически уйдёт на <strong className="font-semibold text-ink">{email}</strong> (если не видите письмо — проверьте папку «Спам»).
                     </>
                   ) : null}
                 </p>

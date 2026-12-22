@@ -78,7 +78,7 @@ async function InvoiceContent({
         {order.customer.email ? (
           <>
             {" "}
-            Копия счёта отправлена на <strong className="font-semibold text-ink">{order.customer.email}</strong>.
+            Копия счёта отправлена на <strong className="font-semibold text-ink">{order.customer.email}</strong> (если не дошло — проверьте папку «Спам»).
           </>
         ) : null}{" "}
         После поступления оплаты сразу запустим заказ в работу.
