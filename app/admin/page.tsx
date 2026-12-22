@@ -5,6 +5,7 @@ import { adminEnabled, isAdmin } from "@/lib/admin-auth";
 import { deliveryProviders } from "@/lib/delivery";
 import { formatPrice, formatSize, formatWeight, plural } from "@/lib/format";
 import { deliveryLine, serviceTitle } from "@/lib/orders/messages";
+import { YM_ID } from "@/lib/metrika";
 import { listOrders } from "@/lib/orders/store";
 import { sourcePlain } from "@/lib/orders/source";
 import { ORDER_STATUSES, STATUS_LABEL, type Order } from "@/lib/orders/types";
@@ -40,6 +41,10 @@ export default function AdminPage() {
   );
 }
 
+const deliveryStatus = {
+  pending: "в очереди", sending: "отправляется", accepted: "принята", rejected: "отклонена", unknown: "без подтверждения",
+};
+
 async function AdminContent() {
   await connection();
   if (!adminEnabled()) return <p className="text-ink-soft">Админка выключена: задайте ADMIN_PASSWORD в переменных окружения сервера.</p>;
@@ -57,6 +62,11 @@ async function AdminContent() {
         <TelegramTest />
         <TelegramTest channel="MAX" />
       </div>
+      <p className="text-sm text-ink-soft">
+        Метрика · {YM_ID && process.env.HT_METRIKA_MP_TOKEN?.trim()
+          ? "Серверный ключ загружен для счётчика " + YM_ID + ". Для отправки нужен ClientID визита."
+          : "Серверный учёт отключён. Покупки передаёт браузер."}
+      </p>
       {!orders.length && <p className="text-ink-soft">Заказов пока нет.</p>}
       {orders.map((o) => (
         <OrderCard key={o.id} o={o} />
@@ -131,7 +141,7 @@ function OrderCard({ o }: { o: Order }) {
         </p>
         <p className="text-xs text-ink-soft">Источник: {sourcePlain(o)}</p>
         {o.payment.status === "paid" && <p className="text-xs text-ink-soft">
-          Метрика · {o.measurement ? ("покупка " + o.measurement.purchase + " · цель " + o.measurement.goal) : "через браузер, без подтверждения"}
+          Метрика · {o.measurement ? ("покупка " + deliveryStatus[o.measurement.purchase] + " · цель " + deliveryStatus[o.measurement.goal]) : "через браузер, без подтверждения"}
         </p>}
         {o.comment && <p className="text-sm">«{o.comment}»</p>}
         <details className="text-sm">

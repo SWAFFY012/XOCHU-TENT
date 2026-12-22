@@ -23,6 +23,7 @@ export async function reportPayment(id: string) {
     });
     if (!claimed || !o?.source?.clientId || !o.payment.paidAt) continue;
     const body = new URLSearchParams({ tid: String(YM_ID), ms, cid: o.source.clientId, t: "event",
+      dl: "https://xn----jtbybvccot.xn--p1ai/order/success",
       et: String(Math.floor(Date.parse(o.payment.paidAt) / 1000)), cu: "RUB" });
     if (kind === "goal") {
       body.set("ea", goals.orderPaid);
