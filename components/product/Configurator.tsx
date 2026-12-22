@@ -241,17 +241,6 @@ export function Configurator({ p, data, color, onColor, onSelect, image, onBuySt
               </Group>
             ) : (
               <>
-                {p.slug === "tent-pvh" && (
-                  <Group label="Быстрый выбор" value={data.sizes[current] + " м"}>
-                    <ChipScroller>
-                      {available.filter(s => ["2х2", "3х4", "4х6"].includes(data.sizes[s])).map(s => (
-                        <Chip key={s} active={s === current} onClick={() => setSizeIdx(s)}>
-                          {data.sizes[s]} м
-                        </Chip>
-                      ))}
-                    </ChipScroller>
-                  </Group>
-                )}
                 <Group label={`${firstLabel}, м`}>
                   <ChipScroller>
                     {widths.map((wd) => (
