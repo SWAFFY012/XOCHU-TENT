@@ -130,6 +130,9 @@ function OrderCard({ o }: { o: Order }) {
           {[...new Set(o.items.map((i) => i.box).filter(Boolean))].join(", ") || "—"} см
         </p>
         <p className="text-xs text-ink-soft">Источник: {sourcePlain(o)}</p>
+        {o.payment.status === "paid" && <p className="text-xs text-ink-soft">
+          Метрика · {o.measurement ? ("покупка " + o.measurement.purchase + " · цель " + o.measurement.goal) : "через браузер, без подтверждения"}
+        </p>}
         {o.comment && <p className="text-sm">«{o.comment}»</p>}
         <details className="text-sm">
           <summary className="cursor-pointer font-semibold">

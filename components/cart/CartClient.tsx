@@ -13,7 +13,7 @@ import { ProductArt } from "@/components/ProductArt";
 import { PaymentBadges } from "@/components/PaymentBadges";
 import { cartTotal, cartWeight, useCart, useHydrated } from "@/lib/cart";
 import { formatArea, formatPrice, formatSize, formatWeight } from "@/lib/format";
-import { goals, reachGoal } from "@/lib/metrika";
+import { goals, checkoutGoal, getClientId } from "@/lib/metrika";
 import { currentVisit } from "@/lib/visit";
 import type { DeliveryOption } from "@/lib/delivery/types";
 import { deliveryPayment, isQuoteAdvised, isQuoteOnly, paymentsEnabled, routeUrl, site } from "@/lib/site";
@@ -101,13 +101,13 @@ export function CartClient() {
           method: intent === "yandex" || intent === "split" || intent === "invoice" ? intent : "ozon",
           payerType: intent === "invoice" ? "company" : "person",
           ...(company ? { company } : {}),
-          visit: currentVisit(),
+          visit: { ...currentVisit(), clientId: await getClientId() },
           items: items.map(({ slug, option, color, size, qty, custom }) => ({ slug, option, color, size, qty, custom })),
         }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error ?? "Заказ не отправился.");
-      reachGoal(intent === "lead" ? goals.leadSubmit : goals.orderSubmit, { order_price: total });
+      if (data.id && data.id !== "0") await checkoutGoal(intent === "lead" ? goals.leadSubmit : goals.orderSubmit, { order_price: total });
       setChoosingPayment(false);
       clear();
       if (data.invoiceUrl) router.push(data.invoiceUrl);
@@ -413,7 +413,7 @@ export function CartClient() {
             <dt className="text-ink-soft">Доставка</dt>
             <dd className="text-right font-semibold">
               {delivery === "pickup" ? "бесплатно" : option?.cost ? `${option.preliminary ? "≈ " : ""}${formatPrice(option.cost)}` : "рассчитает менеджер"}
-              {delivery === "carrier" && deliveryPayment === "on_receipt" && <span className="block text-xs font-normal text-ink-soft">оплата при получении</span>}
+              {delivery === "carrier" && deliveryPayment === "on_receipt" && <span className="block text-xs font-normal text-ink-soft">отдельно при получении, в итог не входит</span>}
             </dd>
           </div>
           {weight > 0 && (
@@ -480,7 +480,7 @@ export function CartClient() {
             )}
             <button type="submit" name="intent" value="choose" disabled={sending} aria-expanded={choosingPayment} className="btn btn-strap min-h-14 w-full text-lg disabled:cursor-not-allowed disabled:opacity-50">
               {sending ? <Loader2 className="size-5 animate-spin" aria-hidden /> : <CreditCard className="size-5" aria-hidden />}
-              Оплатить
+              Выбрать способ оплаты
             </button>
             <p className="-mt-1 text-xs text-ink-soft">
               Доступна оплата для физлиц (карта, СБП) и юрлиц / ИП (по счёту без НДС).{" "}

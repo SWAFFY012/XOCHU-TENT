@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prepareMeasurement } from "@/lib/orders/measurement";
 import { afterPaid } from "@/lib/orders/paid";
 import { updateOrder } from "@/lib/orders/store";
 import { parseYandexWebhook } from "@/lib/payments/yandexpay";
@@ -25,6 +26,7 @@ export async function POST(req: Request) {
       const now = new Date().toISOString();
       o.payment.status = "paid";
       o.payment.paidAt = now;
+      prepareMeasurement(o);
       if (o.status === "new") {
         o.status = "paid";
         o.history.push({ at: now, status: "paid", note: `Яндекс ${o.payment.method === "split" ? "Сплит" : "Пэй"}, заказ ${event.paymentId}` });

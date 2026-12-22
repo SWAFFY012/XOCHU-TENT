@@ -2,7 +2,7 @@
 
 import Script from "next/script";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { YM_ID, goals, reachGoal, type Goal } from "@/lib/metrika";
 
 /** Какие ссылки считаем целями. Один обработчик на весь документ, ссылки в разметке не меняются. */
@@ -21,17 +21,18 @@ function goalForHref(href: string): Goal | null {
  * Если NEXT_PUBLIC_YM_ID не задан, компонент ничего не рендерит.
  */
 export function YandexMetrika() {
+  const [ready, setReady] = useState(false);
   const pathname = usePathname();
 
   // defer: true в init — первый и все следующие просмотры отправляем сами, при каждой смене страницы
   useEffect(() => {
-    if (!YM_ID) return;
+    if (!YM_ID || !ready) return;
     try {
       window.ym?.(YM_ID, "hit", window.location.href);
     } catch {
       // игнорируем
     }
-  }, [pathname]);
+  }, [pathname, ready]);
 
   useEffect(() => {
     if (!YM_ID) return;
@@ -49,7 +50,7 @@ export function YandexMetrika() {
 
   return (
     <>
-      <Script id="yandex-metrika" strategy="afterInteractive">
+      <Script id="yandex-metrika" onReady={() => setReady(true)} strategy="afterInteractive">
         {`(function(m,e,t,r,i,k,a){m[i]=m[i]||function(){(m[i].a=m[i].a||[]).push(arguments)};
 m[i].l=1*new Date();
 for(var j=0;j<document.scripts.length;j++){if(document.scripts[j].src===r){return;}}

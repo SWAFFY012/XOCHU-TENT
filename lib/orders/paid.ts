@@ -1,4 +1,5 @@
 import "server-only";
+import { reportPayment } from "./measurement";
 import { after } from "next/server";
 import { paidText } from "@/lib/orders/messages";
 import { autoShip } from "@/lib/orders/shipment";
@@ -11,6 +12,7 @@ import { notifyManager, telegramReady } from "@/lib/notify/telegram";
  * затем, уже после ответа платёжному сервису, автоматическое отправление в службу доставки (lib/orders/shipment.ts).
  */
 export async function afterPaid(order: Order) {
+  if (order.measurement) after(() => reportPayment(order.id).catch(() => console.error("[metrika] ошибка записи", order.id)));
   const text = paidText(order);
   await Promise.all([
     order.crm?.bitrixDealId ? commentBitrixDeal(order.crm.bitrixDealId, text) : null,

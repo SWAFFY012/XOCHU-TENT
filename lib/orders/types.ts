@@ -87,6 +87,7 @@ export type OrderSource = {
   /** ключевая фраза (utm_term) */
   term?: string;
   yclid?: boolean;
+  clientId?: string;
   referrer?: string;
   landing?: string;
   /** сколько секунд длился визит до отправки заказа */
@@ -133,6 +134,7 @@ export type Order = {
   /** к оплате онлайн, ₽: товары (+ доставка, если оплачивается вместе с заказом) */
   total: number;
   payment: PaymentState;
+  measurement?: Record<"goal" | "purchase", "pending" | "sending" | "accepted" | "rejected" | "unknown">;
   /** сделка в Битрикс24, созданная по заказу */
   crm?: { bitrixDealId?: number; bitrixError?: string };
   /** источник трафика и визит; у старых заказов нет */

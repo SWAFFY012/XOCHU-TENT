@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { prepareMeasurement } from "@/lib/orders/measurement";
 import { afterPaid } from "@/lib/orders/paid";
 import { updateOrder } from "@/lib/orders/store";
 import { parseWebhook } from "@/lib/payments/ozonpay";
@@ -30,6 +31,7 @@ export async function POST(req: Request) {
       const now = new Date().toISOString();
       o.payment.status = "paid";
       o.payment.paidAt = now;
+      prepareMeasurement(o);
       if (o.status === "new") {
         o.status = "paid";
         o.history.push({ at: now, status: "paid", note: `Ozon Pay, платёж ${event.paymentId}` });

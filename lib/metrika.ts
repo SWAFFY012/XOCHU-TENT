@@ -85,3 +85,26 @@ export function pushEcommerce(
       : { purchase: { actionField: { id: purchaseId }, products } };
   (window.dataLayer ||= []).push({ ecommerce: { currencyCode: "RUB", ...body } });
 }
+
+export function getClientId(): Promise<string | undefined> {
+  return new Promise(resolve => {
+    if (!YM_ID || !window.ym) return resolve(undefined);
+    const timer = setTimeout(() => resolve(undefined), 250);
+    try {
+      window.ym(YM_ID, "getClientID", (id: string) => {
+        clearTimeout(timer);
+        resolve(id);
+      });
+    } catch { resolve(undefined); }
+  });
+}
+
+export function checkoutGoal(goal: Goal, params: Record<string, unknown>): Promise<void> {
+  return new Promise(resolve => {
+    if (!YM_ID || !window.ym) return resolve();
+    const timer = setTimeout(resolve, 300);
+    try {
+      window.ym(YM_ID, "reachGoal", goal, params, () => { clearTimeout(timer); resolve(); });
+    } catch { resolve(); }
+  });
+}

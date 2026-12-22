@@ -3,10 +3,20 @@ import type { Order, OrderSource } from "./types";
 
 /** Кампании и объявления Яндекс Директа: по номерам из меток показываем названия. */
 const CAMPAIGNS: Record<string, string> = {
+  "716740783": "Поиск",
+  "716740784": "РСЯ",
   "715933821": "Поиск тест",
   "716052424": "РСЯ тест",
 };
 const ADS: Record<string, { title: string; group: string }> = {
+  "1928103297337867409": { title: "Тент ПВХ на заказ любого размера", group: "Тенты ПВХ" },
+  "1928103297337867410": { title: "Утеплённая штора из Оксфорда", group: "Оксфорд утеплённый" },
+  "1928103297337867411": { title: "Утеплённые шторы в гараж", group: "Утеплённые шторы" },
+  "1928103297337867412": { title: "Утеплённая штора из брезента", group: "Брезент утеплённый" },
+  "1928103297337867413": { title: "Тент ПВХ на заказ любого размера", group: "Тенты ПВХ" },
+  "1928103297337867414": { title: "Утеплённая штора из Оксфорда", group: "Оксфорд утеплённый" },
+  "1928103297337867415": { title: "Утеплённые шторы в гараж", group: "Утеплённые шторы" },
+  "1928103297337867416": { title: "Утеплённая штора из брезента", group: "Брезент утеплённый" },
   // поиск
   "1926367104054313143": { title: "Тент ПВХ на заказ любого размера", group: "Тенты ПВХ" },
   "1926418301136287910": { title: "Утеплённая штора из Оксфорда", group: "Оксфорд утеплённый" },
@@ -32,6 +42,7 @@ export function cleanVisit(raw: unknown): OrderSource | undefined {
     campaign: str(v.utm_campaign, 40),
     ad: str(v.utm_content, 40),
     term: str(v.utm_term, 150),
+    clientId: typeof v.clientId === "string" && /^[1-9]\d{5,24}$/.test(v.clientId) ? v.clientId : undefined,
     yclid: v.yclid === true ? true : undefined,
     referrer: str(v.referrer, 100),
     landing: str(v.landing, 200),
