@@ -1,3 +1,5 @@
+import { after } from "next/server";
+import { syncYandex } from "@/lib/orders/yandex-sync";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
@@ -29,6 +31,7 @@ async function Result({ searchParams }: { searchParams: PageProps<"/order/succes
   const id = typeof raw === "string" && /^[A-Z0-9]{1,12}$/i.test(raw) ? raw : "";
   const order = id ? await getOrder(id).catch(() => undefined) : undefined;
 
+  if (order?.payment.reconcile && order.payment.status === "pending") after(() => syncYandex(order));
   const lead = order?.kind === "lead";
   const paid = order?.payment.status === "paid";
   const waiting = order?.payment.status === "pending";

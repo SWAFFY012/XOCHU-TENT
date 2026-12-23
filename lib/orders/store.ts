@@ -12,7 +12,9 @@ const FILE = process.env.ORDERS_FILE || path.join(process.cwd(), ".data", "order
 type Db = { seq: number; orders: Order[] };
 
 // Все записи идут по очереди: два заказа одновременно не перезапишут друг друга
-let queue: Promise<unknown> = Promise.resolve();
+// Вебхук, страница возврата и фоновая сверка могут загружать разные копии модуля Next.
+const shared = globalThis as typeof globalThis & { orderWrites?: Promise<unknown> };
+shared.orderWrites ??= Promise.resolve();
 
 async function load(): Promise<Db> {
   try {
@@ -32,13 +34,13 @@ async function save(db: Db) {
 }
 
 function exclusive<T>(fn: (db: Db) => Promise<T> | T): Promise<T> {
-  const run = queue.then(async () => {
+  const run = shared.orderWrites!.then(async () => {
     const db = await load();
     const result = await fn(db);
     await save(db);
     return result;
   });
-  queue = run.catch(() => {});
+  shared.orderWrites = run.catch(() => {});
   return run;
 }
 
@@ -63,12 +65,12 @@ export function updateOrder(id: string, fn: (o: Order) => boolean | void): Promi
 }
 
 export async function getOrder(id: string): Promise<Order | undefined> {
-  await queue;
+  await shared.orderWrites;
   return (await load()).orders.find((o) => o.id === id);
 }
 
 /** Последние заказы, новые сверху. */
 export async function listOrders(limit = 200): Promise<Order[]> {
-  await queue;
+  await shared.orderWrites;
   return (await load()).orders.slice(-limit).reverse();
 }

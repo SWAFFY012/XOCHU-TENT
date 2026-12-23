@@ -72,6 +72,7 @@ export type PaymentState = {
   /** почему платёж не создался — для менеджера */
   error?: string;
   paidAt?: string;
+  reconcile?: boolean;
   /** обработанные уведомления провайдера — для идемпотентности webhook */
   events: string[];
 };

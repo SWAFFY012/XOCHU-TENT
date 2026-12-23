@@ -153,3 +153,24 @@ export async function parseYandexWebhook(token: string): Promise<YandexEvent | {
     return null;
   }
 }
+
+/** Запрос только на чтение. Не принимаем авторизацию средств за списание. */
+export async function lookupYandex(order: Order): Promise<YandexEvent | undefined> {
+  const id = order.payment.id;
+  if (!id || !env.apiKey || fromExternalId(id) !== order.id) return;
+  const res = await fetch(`${base()}/api/merchant/v1/orders/${encodeURIComponent(id)}`, {
+    headers: { Authorization: `Api-Key ${env.apiKey}` },
+    cache: "no-store", redirect: "error", signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  const remote = (await res.json())?.data?.order;
+  if (remote?.orderId !== id || remote.currencyCode !== "RUB" ||
+      !/^\d+(?:\.\d{1,2})?$/.test(remote.orderAmount) || Number(remote.orderAmount) !== order.total ||
+      !(order.total > 0) || remote.coolingPeriodExpiresAt && Date.parse(remote.coolingPeriodExpiresAt) > Date.now()) {
+    console.error("[yandex] несоответствие заказа или задержка", order.id);
+    return;
+  }
+  const status = remote.paymentStatus;
+  if (status !== "CAPTURED" && status !== "FAILED" && status !== "VOIDED") return;
+  return { orderId: order.id, paymentId: id, eventId: `${id}:api:${status}`, status: STATUS[status] };
+}

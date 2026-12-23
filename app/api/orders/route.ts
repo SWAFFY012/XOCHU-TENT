@@ -90,7 +90,7 @@ export async function POST(req: Request) {
       const { paymentId, url } = method === "ozon" ? await createPayment(buildPaymentRequest(order)) : await createYandexPayment(order, method);
       paymentUrl = url;
       await updateOrder(order.id, (o) => {
-        o.payment = { ...o.payment, provider: method === "ozon" ? "ozonpay" : "yandexpay", method: method === "split" ? "split" : "pay", id: paymentId, url, status: "pending" };
+        o.payment = { ...o.payment, provider: method === "ozon" ? "ozonpay" : "yandexpay", method: method === "split" ? "split" : "pay", id: paymentId, url, reconcile: method !== "ozon", status: "pending" };
       });
     } catch (e) {
       console.error("[orders] платёж не создался", e);
