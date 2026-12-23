@@ -35,10 +35,9 @@ export async function applyYandex(event: YandexEvent, expectedTotal?: number) {
   return order;
 }
 
-// Старые заказы могли уже отправить вручную. Для восстановления разрешена только проверенная попытка HT-1081.
+// Старые заказы без флага reconcile могли уже отправить вручную — сверяем только новые попытки оплаты.
 function eligible(o: Order) {
-  const recovery = o.id === "1081" && o.payment.id === "1081-mxyk1pbz" && o.total === 3240;
-  return (o.payment.reconcile || recovery) && o.payment.provider === "yandexpay" && o.payment.status === "pending"
+  return Boolean(o.payment.reconcile) && o.payment.provider === "yandexpay" && o.payment.status === "pending"
     && o.status === "new" && Date.now() - Date.parse(o.createdAt) < 48 * 3600_000;
 }
 
