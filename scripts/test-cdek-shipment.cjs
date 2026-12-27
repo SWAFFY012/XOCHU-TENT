@@ -53,7 +53,7 @@ function setup(readStatus) {
     "next/cache": { refresh() {} }, "@/lib/admin-auth": { isAdmin: async () => true },
     "@/lib/delivery": providers, "@/lib/orders/messages": {}, "@/lib/orders/shipment": shipment,
     "@/lib/orders/store": store, "@/lib/orders/types": {}, "@/lib/notify/email": {},
-    "@/lib/notify/telegram": telegram,
+    "@/lib/notify/max": { sendToMax: async () => {} }, "@/lib/notify/telegram": telegram,
   });
   return { shipment, admin, order, messages, creations: () => creations };
 }

@@ -95,6 +95,7 @@ function OrderCard({ o }: { o: Order }) {
               {o.payment.provider === "invoice" && o.payment.status === "pending" ? "счёт выставлен" : PAYMENT_LABEL[o.payment.status]}
             </span>
           )}
+          {o.payment.error && o.payment.status !== "paid" && <span className="text-danger">Ошибка создания платежа</span>}
           {o.payerType === "company" && (
             <span className="rounded-md bg-oxford/12 px-2 py-0.5 text-xs font-semibold text-oxford">Юрлицо</span>
           )}

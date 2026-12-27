@@ -1,3 +1,4 @@
+import { Resume } from "@/components/cart/Resume";
 import { after } from "next/server";
 import { syncYandex } from "@/lib/orders/yandex-sync";
 import type { Metadata } from "next";
@@ -57,6 +58,7 @@ async function Result({ searchParams }: { searchParams: PageProps<"/order/succes
 
   return (
     <div className="rounded-[32px] bg-tarp p-6 text-paper md:p-14">
+      {paid && <Resume id={id} paid />}
       {waiting && !lead && <PaymentRefresh key={id} />}
       {paid && order && !order.measurement && (
         <PurchaseTracker

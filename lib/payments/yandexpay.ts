@@ -70,7 +70,7 @@ export async function createYandexPayment(order: Order, method: YandexMethod): P
     redirectUrls: {
       onSuccess: `${site.url}/order/success?order=${order.id}`,
       onError: `${site.url}/order/fail?order=${order.id}`,
-      onAbort: `${site.url}/cart`,
+      onAbort: `${site.url}/order/fail?order=${order.id}&reason=cancel`,
     },
     ttl: 86_400,
   };

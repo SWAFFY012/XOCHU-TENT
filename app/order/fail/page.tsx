@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Resume } from "@/components/cart/Resume";
 import Link from "next/link";
 import { Suspense } from "react";
 import { XCircle } from "lucide-react";
@@ -22,9 +23,11 @@ export default function OrderFailPage({ searchParams }: PageProps<"/order/fail">
           </Suspense>
         </h1>
         <p className="mt-4 max-w-[52ch] text-lg text-ink-soft">
-          Деньги не списаны. Заказ сохранён — оплатить можно позже: позвоните или напишите нам, и мы пришлём новую ссылку на оплату.
+          Если списание уже есть, не платите повторно. Если ссылка недоступна, свяжитесь с нами для проверки заказа.
           Если банк отклонил карту, попробуйте другую карту или СБП.
         </p>
+        <Suspense><Recovery searchParams={searchParams} /></Suspense>
+        <Link href="/cart" className="underline">Вернуться в корзину</Link>
         <p className="mt-6">
           <a href={site.phoneHref} className="font-semibold text-oxford underline underline-offset-2">{site.phone}</a>,{" "}
           <a href={`mailto:${site.email}`} className="text-oxford underline underline-offset-2">{site.email}</a>. {site.hours}.
@@ -40,6 +43,12 @@ export default function OrderFailPage({ searchParams }: PageProps<"/order/fail">
       </div>
     </div>
   );
+}
+
+async function Recovery({searchParams}: {searchParams: PageProps<"/order/fail">["searchParams"]}) {
+  const {order,reason}=await searchParams;
+  return typeof order==="string" && /^[A-Z0-9]{1,12}$/i.test(order) ?
+    <Resume id={order} event={reason==="cancel"?"payment_cancel":"payment_return_error"} /> : null;
 }
 
 async function OrderNumber({ searchParams }: { searchParams: PageProps<"/order/fail">["searchParams"] }) {

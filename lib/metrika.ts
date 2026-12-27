@@ -17,6 +17,17 @@ declare global {
  * с теми же идентификаторами (см. README, раздел «Яндекс Метрика»).
  */
 export const goals = {
+  checkoutReady: "checkout_ready",
+  checkoutInvalid: "checkout_invalid",
+  cartView: "cart_view",
+  checkoutStart: "checkout_start",
+  deliveryQuote: "delivery_quote",
+  deliveryError: "delivery_error",
+  paymentStart: "payment_start",
+  paymentRetry: "payment_retry",
+  paymentError: "payment_error",
+  paymentCancel: "payment_cancel",
+  paymentReturnError: "payment_return_error",
   addToCart: "add_to_cart", // товар добавлен в корзину
   orderSubmit: "order_submit", // заказ оформлен на сайте (до оплаты)
   leadSubmit: "lead_submit", // отправлена заявка (мягкие окна, свой размер)
@@ -58,6 +69,9 @@ export const timeGoal = (section: TimeSection, sec: number) => `time_${section}_
 export function reachGoal(goal: Goal, params?: Record<string, unknown>) {
   if (!YM_ID || typeof window === "undefined" || !window.ym) return;
   try {
+    if (/^(cart_view|checkout_|delivery_|payment_)/.test(goal)) {
+      window.ym(YM_ID, "params", { checkout: { [goal]: params?.field ?? params?.method ?? 1 } });
+    }
     window.ym(YM_ID, "reachGoal", goal, params);
   } catch {
     // блокировщик рекламы или сбой скрипта — пропускаем

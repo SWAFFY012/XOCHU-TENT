@@ -13,7 +13,8 @@ import { ProductArt } from "@/components/ProductArt";
 import { PaymentBadges } from "@/components/PaymentBadges";
 import { cartTotal, cartWeight, useCart, useHydrated } from "@/lib/cart";
 import { formatArea, formatPrice, formatSize, formatWeight } from "@/lib/format";
-import { goals, checkoutGoal, getClientId } from "@/lib/metrika";
+import { remember, Resume } from "./Resume";
+import { reachGoal, goals, checkoutGoal, getClientId } from "@/lib/metrika";
 import { currentVisit } from "@/lib/visit";
 import type { DeliveryOption } from "@/lib/delivery/types";
 import { deliveryPayment, isQuoteAdvised, isQuoteOnly, paymentsEnabled, routeUrl, site } from "@/lib/site";
@@ -46,9 +47,18 @@ function maskPhone(raw: string) {
 }
 
 export function CartClient() {
+  const [draft,setDraft]=useState<Record<string,string>>({});
+  const viewed=useRef(false);
+  const started=useRef(false);
   const router = useRouter();
   const hydrated = useHydrated();
   const { items, setQty, remove, clear } = useCart();
+  useEffect(()=>{
+    if (hydrated && items.length && !viewed.current) {
+      viewed.current=true;
+      reachGoal(goals.cartView);
+    }
+  },[hydrated,items.length]);
   const [status, setStatus] = useState<Status>({ state: "idle" });
   const [errors, setErrors] = useState<Errors>({});
   const [phone, setPhone] = useState("");
@@ -109,11 +119,17 @@ export function CartClient() {
       if (!res.ok) throw new Error(data.error ?? "Заказ не отправился.");
       if (data.id && data.id !== "0") await checkoutGoal(intent === "lead" ? goals.leadSubmit : goals.orderSubmit, { order_price: total });
       setChoosingPayment(false);
+      if (data.paymentFailed) reachGoal(goals.paymentError);
+      if (data.paymentUrl) {
+        remember(data.id,data.paymentUrl,items,baseForm);
+        reachGoal(goals.paymentStart,{method:intent});
+      }
       clear();
       if (data.invoiceUrl) router.push(data.invoiceUrl);
       else if (data.paymentUrl) window.location.assign(data.paymentUrl);
       else router.push(`/order/success?order=${encodeURIComponent(data.id)}`);
     } catch (err) {
+      if (intent !== "lead" && intent !== "invoice") reachGoal(goals.paymentError);
       setStatus({ state: "error", message: err instanceof Error ? err.message : "Заказ не отправился." });
     } finally {
       submitting.current = false;
@@ -168,12 +184,15 @@ export function CartClient() {
     setErrors(errs);
     if (Object.keys(errs).length) {
       setChoosingPayment(false);
-      document.getElementById(`f-${Object.keys(errs)[0]}`)?.focus();
+      const first = ["city","service","point","address",...Object.keys(errs)].find(k=>k in errs);
+      reachGoal(goals.checkoutInvalid,{field:first});
+      document.getElementById(`f-${first}`)?.focus();
       return;
     }
 
     if (intent === "choose") {
       setStatus({ state: "idle" });
+      reachGoal(goals.checkoutReady);
       setValidatedForm(form);
       setChoosingPayment(true);
       return;
@@ -186,6 +205,13 @@ export function CartClient() {
 
   if (!items.length) {
     return (
+      <><Resume edit={(f)=>{
+        setDraft(f);
+        setPhone(f.phone || "");
+        setDelivery(f.delivery==="carrier"?"carrier":"pickup");
+        setContact(f.contact || "phone");
+        setStatus({state:"idle"});
+      }} />
       <div className="rounded-[32px] border-2 border-dashed border-line p-8 text-center md:p-14">
         <p className="font-display text-5xl font-extrabold">Корзина пуста</p>
         <p className="mx-auto mt-3 max-w-[44ch] text-ink-soft">Выберите изделие в каталоге и нажмите «В корзину». Или позвоните — оформим по телефону.</p>
@@ -197,7 +223,7 @@ export function CartClient() {
             {site.phone}
           </a>
         </div>
-      </div>
+      </div></>
     );
   }
 
@@ -205,7 +231,7 @@ export function CartClient() {
 
   return (
     <>
-    <form onSubmit={onSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+    <form onChange={()=>{ if(!started.current){started.current=true;reachGoal(goals.checkoutStart);} }} onSubmit={onSubmit} noValidate className="grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
       <div className="flex min-w-0 flex-col gap-6">
         {/* товары */}
         <ul className="flex flex-col gap-3" aria-label="Товары в корзине">
@@ -271,13 +297,53 @@ export function CartClient() {
           </AnimatePresence>
         </ul>
 
+        {/* получение */}
+        <section className="flex flex-col gap-3 rounded-[28px] bg-paper p-4 md:p-6" aria-labelledby="h-delivery">
+          <h2 id="h-delivery" className="text-[1.9rem] leading-none">
+            Получение и расчёт доставки
+          </h2>
+          <div className="grid grid-cols-2 gap-2 text-sm" role="radiogroup" aria-label="Способ получения">
+            <Choice name="delivery" value="pickup" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} bold>
+              Самовывоз
+            </Choice>
+            <Choice name="delivery" value="carrier" checked={delivery === "carrier"} onChange={() => setDelivery("carrier")} bold>
+              Доставка
+            </Choice>
+          </div>
+
+          {delivery === "pickup" ? (
+            <div className="flex flex-col gap-3">
+              <p className="flex items-start gap-2">
+                <MapPin className="mt-0.5 size-5 shrink-0 text-tarp" aria-hidden />
+                <span>
+                  <b className="font-semibold">Бесплатно.</b> {site.address}. {site.hours}.
+                </span>
+              </p>
+              <ShopMap className="h-56 md:h-64" />
+              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                <p className="max-w-[46ch] text-ink-soft">
+                  Сообщим о готовности по SMS, в Telegram или на почту — срок до {site.pickupReadyDays} рабочих дней.
+                </p>
+                <a href={routeUrl} target="_blank" rel="noopener" className="flex items-center gap-1 font-semibold text-oxford underline-offset-2 hover:underline">
+                  <Navigation className="size-3.5" aria-hidden /> Маршрут
+                </a>
+              </div>
+            </div>
+          ) : (
+            <DeliveryPicker draft={draft}
+              lines={items.map(({ slug, option, color, size, qty, custom }) => ({ slug, option, color, size, qty, custom }))}
+              errors={errors}
+              onOption={setOption}
+            />
+          )}
+        </section>
         {/* получатель */}
         <section className="flex flex-col gap-3 rounded-[28px] bg-paper p-4 md:p-6" aria-labelledby="h-recipient">
           <h2 id="h-recipient" className="text-[1.9rem] leading-none">
             Получатель
           </h2>
           <FormField id="name" label="Фамилия и имя" error={errors.name}>
-            <input id="f-name" name="name" autoComplete="name" placeholder="Иванов Иван" className="field min-h-11 py-2" aria-invalid={!!errors.name} aria-describedby="e-name" />
+            <input id="f-name" name="name" defaultValue={draft.name} autoComplete="name" placeholder="Иванов Иван" className="field min-h-11 py-2" aria-invalid={!!errors.name} aria-describedby="e-name" />
           </FormField>
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField id="phone" label="Телефон" error={errors.phone}>
@@ -298,7 +364,7 @@ export function CartClient() {
             <FormField id="email" label="Email" hint="для электронного чека" error={errors.email}>
               <input
                 id="f-email"
-                name="email"
+                name="email" defaultValue={draft.email}
                 type="email"
                 inputMode="email"
                 autoComplete="email"
@@ -338,7 +404,7 @@ export function CartClient() {
                 <FormField id="telegram" label="Ник в Telegram" hint="напишем вам туда" error={errors.telegram}>
                   <input
                     id="f-telegram"
-                    name="telegram"
+                    name="telegram" defaultValue={draft.telegram}
                     autoComplete="off"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -352,50 +418,10 @@ export function CartClient() {
             )}
           </AnimatePresence>
           <FormField id="comment" label="Комментарий">
-            <textarea id="f-comment" name="comment" rows={2} maxLength={1000} placeholder="Пожелания по заказу" className="field min-h-11 resize-y py-2" />
+            <textarea id="f-comment" name="comment" defaultValue={draft.comment} rows={2} maxLength={1000} placeholder="Пожелания по заказу" className="field min-h-11 resize-y py-2" />
           </FormField>
         </section>
 
-        {/* получение */}
-        <section className="flex flex-col gap-3 rounded-[28px] bg-paper p-4 md:p-6" aria-labelledby="h-delivery">
-          <h2 id="h-delivery" className="text-[1.9rem] leading-none">
-            Получение
-          </h2>
-          <div className="grid grid-cols-2 gap-2 text-sm" role="radiogroup" aria-label="Способ получения">
-            <Choice name="delivery" value="pickup" checked={delivery === "pickup"} onChange={() => setDelivery("pickup")} bold>
-              Самовывоз
-            </Choice>
-            <Choice name="delivery" value="carrier" checked={delivery === "carrier"} onChange={() => setDelivery("carrier")} bold>
-              Доставка
-            </Choice>
-          </div>
-
-          {delivery === "pickup" ? (
-            <div className="flex flex-col gap-3">
-              <p className="flex items-start gap-2">
-                <MapPin className="mt-0.5 size-5 shrink-0 text-tarp" aria-hidden />
-                <span>
-                  <b className="font-semibold">Бесплатно.</b> {site.address}. {site.hours}.
-                </span>
-              </p>
-              <ShopMap className="h-56 md:h-64" />
-              <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                <p className="max-w-[46ch] text-ink-soft">
-                  Сообщим о готовности по SMS, в Telegram или на почту — срок до {site.pickupReadyDays} рабочих дней.
-                </p>
-                <a href={routeUrl} target="_blank" rel="noopener" className="flex items-center gap-1 font-semibold text-oxford underline-offset-2 hover:underline">
-                  <Navigation className="size-3.5" aria-hidden /> Маршрут
-                </a>
-              </div>
-            </div>
-          ) : (
-            <DeliveryPicker
-              lines={items.map(({ slug, option, color, size, qty, custom }) => ({ slug, option, color, size, qty, custom }))}
-              errors={errors}
-              onOption={setOption}
-            />
-          )}
-        </section>
         <input type="text" name="website" tabIndex={-1} autoComplete="off" className="hidden" aria-hidden />
       </div>
 

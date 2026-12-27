@@ -1,5 +1,6 @@
 "use client";
 
+import { goals, reachGoal } from "@/lib/metrika";
 import { matchesPointQuery } from "@/lib/delivery/point-search";
 
 import { useEffect, useMemo, useState } from "react";
@@ -23,11 +24,11 @@ const fallbackOptions: DeliveryOption[] = deliveryServices.flatMap((s) => s.mode
  * Доставка транспортной компанией: город → стоимость всеми службами → пункт выдачи на карте или адрес.
  * Значения уходят в форму скрытыми полями; выбранный вариант — наверх, в итог заказа.
  */
-export function DeliveryPicker({ lines, errors, onOption }: { lines: CartLine[]; errors: Errors; onOption: (o: DeliveryOption | null) => void }) {
-  const [city, setCity] = useState("");
+export function DeliveryPicker({ lines, errors, onOption, draft }: { draft?: Record<string,string>; lines: CartLine[]; errors: Errors; onOption: (o: DeliveryOption | null) => void }) {
+  const [city, setCity] = useState(draft?.city || "");
   const [options, setOptions] = useState<DeliveryOption[] | null>(null);
   const [calc, setCalc] = useState<{ state: "idle" | "loading" } | { state: "error"; message: string }>({ state: "idle" });
-  const [key, setKey] = useState("");
+  const [key, setKey] = useState(draft?.service ? draft.service+":"+draft.mode : "");
   const [points, setPoints] = useState<{ key: string; list: DeliveryPoint[]; error?: string }>({ key: "", list: [] });
   const [picked, setPicked] = useState<{ key: string; point: DeliveryPoint } | null>(null);
   const [query, setQuery] = useState("");
@@ -56,9 +57,11 @@ export function DeliveryPicker({ lines, errors, onOption }: { lines: CartLine[];
         const data = await res.json().catch(() => ({}));
         if (!res.ok) throw new Error(data.error ?? "Не удалось посчитать доставку.");
         setOptions(data.options);
+        if (data.options?.some((o: DeliveryOption)=>o.cost && !o.unavailable)) reachGoal(goals.deliveryQuote);
         setCalc({ state: "idle" });
       } catch (e) {
         if (ctrl.signal.aborted) return;
+        reachGoal(goals.deliveryError);
         setOptions(null);
         setCalc({ state: "error", message: e instanceof Error ? e.message : "Не удалось посчитать доставку." });
       }
@@ -89,7 +92,10 @@ export function DeliveryPicker({ lines, errors, onOption }: { lines: CartLine[];
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pointsKey]);
   // выбранный пункт действует, пока не сменились служба, город или корзина
-  const point = picked?.key === pointsKey ? picked.point : null;
+  const [restorePoint, setRestorePoint] = useState(true);
+  const previous = restorePoint && points.key === pointsKey && draft?.city === city && draft.service === service
+    ? points.list.find(p => p.id === draft.pointId) : undefined;
+  const point = picked?.key === pointsKey ? picked.point : previous ?? null;
   const setPoint = (p: DeliveryPoint) => {
     setPicked({ key: pointsKey, point: p });
     setQuery("");
@@ -114,7 +120,7 @@ export function DeliveryPicker({ lines, errors, onOption }: { lines: CartLine[];
           id="f-city"
           name="city"
           value={city}
-          onChange={(e) => setCity(e.target.value)}
+          onChange={(e) => { setCity(e.target.value); setOptions(null); setPicked(null); setRestorePoint(false); setCalc({state:"idle"}); }}
           autoComplete="address-level2"
           placeholder="Казань"
           className="field min-h-11 py-2"
@@ -236,7 +242,7 @@ export function DeliveryPicker({ lines, errors, onOption }: { lines: CartLine[];
                     <b className="block font-semibold">Пункт выдачи: {point.address}</b>
                     {point.workTime && <span className="block text-xs text-ink-soft">{point.workTime}</span>}
                   </p>
-                  <button type="button" onClick={() => setPicked(null)} className="shrink-0 font-semibold underline underline-offset-2">
+                  <button type="button" onClick={() => { setRestorePoint(false); setPicked(null); }} className="shrink-0 font-semibold underline underline-offset-2">
                     Другой пункт
                   </button>
                 </div>
@@ -261,7 +267,7 @@ export function DeliveryPicker({ lines, errors, onOption }: { lines: CartLine[];
         >
           <input
             id="f-address"
-            name="address"
+            name="address" defaultValue={draft?.address}
             autoComplete="street-address"
             placeholder={selected.mode === "door" ? "ул. Баумана, 12, кв. 5" : "Адрес пункта выдачи"}
             className="field min-h-11 py-2"

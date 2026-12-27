@@ -126,5 +126,5 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Заказ не отправился." }, { status: 502 });
   }
 
-  return NextResponse.json({ ok: true, id: order.id, kind: order.kind, paymentUrl, invoiceUrl, invoiceEmailSent });
+  return NextResponse.json({ ok: true, id: order.id, kind: order.kind, paymentUrl, paymentFailed: Boolean(paymentError), invoiceUrl, invoiceEmailSent });
 }
